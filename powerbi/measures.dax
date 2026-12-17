@@ -1,5 +1,5 @@
 // =====================================================================================================================
-// Pulse: customer intelligence in Power BI.   Paste each block in the order shown (the guide says where).
+// Pulse: customer intelligence in Power BI.   BUILD_GUIDE.md gives the order: relationships come BEFORE the columns.
 // Source of truth for every definition is the Python pipeline in /analysis; analysis/check_dax_logic.py proves
 // this DAX logic reproduces its numbers. Load CustomerID as Whole Number in BOTH tables.
 // =====================================================================================================================
@@ -10,7 +10,7 @@
 // ---------------------------------------------------------------------------------------------------------------------
 
 // One row holding the "as of" date: the day after the last order in the data. Read by every recency calculation.
-// A single-row table keeps the customer columns fast: they do not rescan 780k order lines per customer.
+// A single-row table keeps the customer columns fast: they do not rescan 805k order lines per customer.
 Snapshot = ROW ( "SnapshotDate", MAX ( FactSales[InvoiceDate] ) + 1 )
 
 // Date table built from the data itself, so nothing is hard-coded to 2009 to 2011.
@@ -87,11 +87,15 @@ RecencyDays = INT ( MAX ( Snapshot[SnapshotDate] ) - DimCustomer[LastPurchase] )
 
 // Time of the customer's most recent ORDER: an order's time is the earliest line on its invoice, and the last
 // order is the latest of those. (Plain MAX of the lines can differ by minutes when one invoice's lines are
-// stamped at different times.) FILTER is used instead of CALCULATE to avoid circular dependencies.
+// stamped at different times.) GROUPBY builds one row per invoice; MAXX then takes the latest.
 LastOrderTime =
 MAXX (
-    DISTINCT ( SELECTCOLUMNS ( RELATEDTABLE ( FactSales ), "Invoice", FactSales[Invoice] ) ),
-    MINX ( FILTER ( RELATEDTABLE ( FactSales ), FactSales[Invoice] = [Invoice] ), FactSales[InvoiceDate] )
+    GROUPBY (
+        RELATEDTABLE ( FactSales ),
+        FactSales[Invoice],
+        "OrderTime", MINX ( CURRENTGROUP (), FactSales[InvoiceDate] )
+    ),
+    [OrderTime]
 )
 
 // Average days between orders. With n orders, the n-1 gaps add up to (last order - first order), so the mean

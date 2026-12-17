@@ -1,0 +1,48 @@
+// All measures in one paste, for DAX query view. Generated from section 4 of measures.dax.
+// Needs the _Measures table and every calculated column to exist first. See BUILD_GUIDE.md, step 6.
+DEFINE
+    MEASURE '_Measures'[Total Revenue] = SUM ( FactSales[Revenue] )
+    MEASURE '_Measures'[Orders] = DISTINCTCOUNT ( FactSales[Invoice] )
+    MEASURE '_Measures'[Customers] = DISTINCTCOUNT ( FactSales[CustomerID] )
+    MEASURE '_Measures'[Avg Order Value] = DIVIDE ( [Total Revenue], [Orders] )
+
+    MEASURE '_Measures'[Repeat Rate] =
+    DIVIDE ( CALCULATE ( [Customers], DimCustomer[Frequency] >= 2 ), [Customers] )
+
+    MEASURE '_Measures'[Revenue Previous Month] = CALCULATE ( [Total Revenue], DATEADD ( DimDate[Date], -1, MONTH ) )
+    MEASURE '_Measures'[Revenue MoM %] = DIVIDE ( [Total Revenue] - [Revenue Previous Month], [Revenue Previous Month] )
+
+    // Segments and risk
+    MEASURE '_Measures'[Segment Revenue Share] = DIVIDE ( [Total Revenue], CALCULATE ( [Total Revenue], ALL ( DimCustomer[Segment] ) ) )
+    MEASURE '_Measures'[High Risk Customers] = CALCULATE ( [Customers], DimCustomer[ChurnRisk] = "High risk" )
+    MEASURE '_Measures'[Revenue At Risk] = CALCULATE ( [Total Revenue], DimCustomer[ChurnRisk] = "High risk" )
+    MEASURE '_Measures'[Revenue At Risk %] = DIVIDE ( [Revenue At Risk], CALCULATE ( [Total Revenue], ALL ( DimCustomer ) ) )
+
+    // Cohort retention. Matrix: rows = DimCustomer[CohortMonth], columns = FactSales[PeriodNumber] (filter to 0..6).
+    // Cohort Size overrides the column filter with PeriodNumber = 0, so every cell divides by the same denominator.
+    MEASURE '_Measures'[Cohort Size] = CALCULATE ( [Customers], FactSales[PeriodNumber] = 0 )
+    MEASURE '_Measures'[Retention %] = DIVIDE ( [Customers], [Cohort Size] )
+
+    // What-if: label this card "Assumed recovery" on the page
+    MEASURE '_Measures'[Winback Rate Selected] = SELECTEDVALUE ( 'Winback Rate'[Value], 0.1 )
+    MEASURE '_Measures'[Recovered Revenue] = [Revenue At Risk] * [Winback Rate Selected]
+
+    // Plain-language headline for the Executive page (updates with the slicers)
+    MEASURE '_Measures'[Headline] =
+    "£" & FORMAT ( [Revenue At Risk] / 1000000, "0.0" ) & "M of revenue ("
+        & FORMAT ( [Revenue At Risk %], "0%" ) & ") sits with "
+        & FORMAT ( [High Risk Customers], "#,0" ) & " repeat customers who have gone quiet."
+
+EVALUATE
+ROW (
+    "Total Revenue", [Total Revenue],
+    "Orders", [Orders],
+    "Customers", [Customers],
+    "Avg Order Value", [Avg Order Value],
+    "Repeat Rate", [Repeat Rate],
+    "High Risk Customers", [High Risk Customers],
+    "Revenue At Risk", [Revenue At Risk],
+    "Revenue At Risk %", [Revenue At Risk %],
+    "Recovered Revenue", [Recovered Revenue],
+    "Headline", [Headline]
+)

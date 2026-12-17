@@ -67,6 +67,12 @@ The same analysis is rebuilt in Power BI so the logic shows as DAX: a star schem
 columns and measures. `analysis/check_dax_logic.py` replays those formulas on the exact tables the report loads and
 matches the Python pipeline for all 5,878 customers (scores, segments and churn risk).
 
+- Report: [`powerbi/Pulse.pbix`](powerbi/Pulse.pbix) (open in Power BI Desktop). Five pages:
+  - **Executive Summary**: revenue, orders, customers, order value and repeat rate, monthly trend, top 8 markets.
+  - **Customer Segments**: revenue and customers by RFM segment, each segment's share, and what to do with each one.
+  - **Cohort Retention**: a heatmap of the share of each monthly cohort still buying 0 to 6 months later, and three cohorts compared.
+  - **Churn Risk**: the 997 overdue repeat buyers, the revenue they have spent so far, and the 15 to call first.
+  - **Recommendations**: a win-back-rate slider showing what recovering a share of that revenue would be worth, and three actions.
 - Formulas: [`powerbi/measures.dax`](powerbi/measures.dax)
 - Step-by-step build, relationships and validation numbers: [`powerbi/BUILD_GUIDE.md`](powerbi/BUILD_GUIDE.md)
 - Theme: [`powerbi/theme.json`](powerbi/theme.json)
